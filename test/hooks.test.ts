@@ -195,3 +195,74 @@ test("malformed stdin and missing transcript are handled gracefully without thro
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("re-injected block tells Claude the pinned rules take precedence over a conflicting summary", () => {
+  const dir = makeTempDir();
+  try {
+    addPin(dir, "Do not touch the auth module.");
+    const res = handleSessionStart(
+      JSON.stringify({ session_id: "sess-override", cwd: dir, hook_event_name: "SessionStart", source: "compact" }),
+      dir
+    );
+    const ctx = res.output!.hookSpecificOutput.additionalContext;
+    const override =
+      "If the compaction summary conflicts with or softens any of these rules, these verbatim rules take precedence over the summary.";
+    assert.ok(ctx.includes(override));
+    // The override line sits in the header, before the pinned rules themselves.
+    assert.ok(ctx.indexOf(override) < ctx.indexOf("Do not touch the auth module."));
+    assert.equal(ctx.split(override).length - 1, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("repeated /compact cycles strip earlier injected blocks, including the override line, without stacking", () => {
+  const dir = makeTempDir();
+  try {
+    addPin(dir, "Do not touch the auth module.");
+    addPin(dir, "Keep the API response shape as-is.");
+    const start = "[PinBack";
+    let previousCtx = "";
+
+    for (let cycle = 1; cycle <= 3; cycle++) {
+      handlePreCompact(
+        JSON.stringify({ session_id: "sess-repeat", cwd: dir, hook_event_name: "PreCompact", trigger: "manual" }),
+        dir
+      );
+
+      // The next summary carries the block injected after the previous compaction, but drops both pins.
+      const summary =
+        (previousCtx ? previousCtx + "\n\n" : "") +
+        "<summary>Continued work on the dashboard layout and fixed a CSS bug.</summary>";
+      handlePostCompact(
+        JSON.stringify({
+          session_id: "sess-repeat",
+          cwd: dir,
+          hook_event_name: "PostCompact",
+          trigger: "manual",
+          compact_summary: summary,
+        }),
+        dir
+      );
+      const res = handleSessionStart(
+        JSON.stringify({ session_id: "sess-repeat", cwd: dir, hook_event_name: "SessionStart", source: "compact" }),
+        dir
+      );
+
+      const receipt = res.receipt!;
+      assert.equal(receipt.compactionNumber, cycle);
+      assert.equal(receipt.summarySource, "post-compact");
+      // Earlier injected pins must not be counted as preserved by the summary.
+      assert.equal(receipt.preservedCount, 0, "cycle " + cycle);
+      assert.equal(receipt.droppedCount, 2, "cycle " + cycle);
+
+      const ctx = res.output!.hookSpecificOutput.additionalContext;
+      assert.equal(ctx.split(start).length - 1, 1, "exactly one injected block in cycle " + cycle);
+      assert.equal(ctx.split("take precedence over the summary.").length - 1, 1);
+      assert.ok(ctx.includes("#" + cycle + "]"));
+      previousCtx = ctx;
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

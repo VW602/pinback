@@ -13,7 +13,7 @@ import { handlePostCompact, handlePreCompact, handleSessionStart } from "./hooks
 import { formatReceiptTerminal, loadLatestReceipt } from "./receipt.js";
 import { auditTranscript } from "./transcript.js";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 
 function printHelp(): void {
   console.log(`PinBack v${VERSION} — Explicit decision pinning & Compaction Drop Receipts for Claude Code
