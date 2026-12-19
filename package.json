@@ -1,6 +1,6 @@
 {
   "name": "pinback",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Keep pinned decisions from getting lost during Claude Code compaction, with a local receipt of what was dropped.",
   "keywords": [
     "claude-code",

@@ -46,6 +46,10 @@ npm install -g pinback
 pinback init --bin pinback
 ```
 
+## CLAUDE.md or pinback?
+
+`CLAUDE.md` is the right place for permanent project rules. `pinback` is for the temporary constraints you give Claude in the middle of a session, like "don't touch auth" or "keep the API response shape as-is". Those aren't worth editing into `CLAUDE.md` every few minutes, and a `/compact` summary can soften or drop them.
+
 ## Why explicit pins instead of auto-extraction
 
 Regex extractors that scrape chat logs for words like `"never"` or `"don't"` end up saving throwaway comments ("don't worry about CSS yet") and old instructions you already changed your mind about. Since Claude Code caps `SessionStart` hook output at 10,000 characters, filling that budget with noisy guesses hurts more than it helps.

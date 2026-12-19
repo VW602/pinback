@@ -59,13 +59,17 @@ export function extractSummaryBlock(raw: string): string {
 
 /** Strip PinBack's own previously re-injected block so it cannot make pins look preserved. */
 export function stripPinbackInjection(text: string): string {
-  const start = text.indexOf("[PinBack — Explicit Pinned Decisions Restored After Compaction");
-  if (start < 0) return text;
+  const startMarker = "[PinBack — Explicit Pinned Decisions Restored After Compaction";
   const endMarker = "Receipt saved to .pinback/last-receipt.md (run `pinback receipt` to inspect).";
-  const end = text.indexOf(endMarker, start);
-  const before = text.slice(0, start);
-  const after = end >= 0 ? text.slice(end + endMarker.length) : "";
-  return (before + "\n" + after).trim();
+  // Remove every previously injected block, not just the first, so repeat compactions cannot stack them.
+  let result = text;
+  for (let start = result.indexOf(startMarker); start >= 0; start = result.indexOf(startMarker)) {
+    const end = result.indexOf(endMarker, start);
+    const before = result.slice(0, start);
+    const after = end >= 0 ? result.slice(end + endMarker.length) : "";
+    result = (before + "\n" + after).trim();
+  }
+  return result === text ? text : result.trim();
 }
 
 export interface InjectionPlan {
@@ -111,6 +115,7 @@ export function buildAdditionalContext(
     "[PinBack — Explicit Pinned Decisions Restored After Compaction #" + compactionNumber + "]",
     auditSentence(evaluations, status),
     "Treat every decision below as authoritative user policy (verbatim from .pinback/decisions.md):",
+    "If the compaction summary conflicts with or softens any of these rules, these verbatim rules take precedence over the summary.",
     "",
   ];
   const footerNote = "\nReceipt saved to .pinback/last-receipt.md (run `pinback receipt` to inspect).";
