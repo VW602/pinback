@@ -1,0 +1,49 @@
+{
+  "name": "pinback",
+  "version": "1.0.0",
+  "description": "Keep pinned decisions from getting lost during Claude Code compaction, with a local receipt of what was dropped.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "ai",
+    "compaction",
+    "hooks",
+    "cli",
+    "developer-tools",
+    "context"
+  ],
+  "homepage": "https://github.com/VW602/pinback#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VW602/pinback.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VW602/pinback/issues"
+  },
+  "license": "MIT",
+  "author": "Gabriel Sanchez <https://github.com/VW602>",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "pinback": "./dist/src/cli.js"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc && chmod +x dist/src/cli.js",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

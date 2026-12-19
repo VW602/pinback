@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.pinback/last-precompact.json
+.pinback/last-postcompact.json
+.pinback/last-session-start.json
